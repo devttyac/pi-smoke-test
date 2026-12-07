@@ -1,129 +1,218 @@
-# Prompt injection smoke test
+<div align="center">
 
-This package preserves the canonical 14-vector smoke test and supplies a strict CI checker for offline application-boundary reports. It uses the Python standard library. Use Python 3.11 or later.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/hero-light.svg">
+  <img alt="pi-smoke-test hero banner showing the canonical 14-vector harness, fail-closed CI checker, and deterministic exit codes 0 through 3" src="assets/hero-light.svg" width="840">
+</picture>
 
-A passing checker result means the submitted cases completed with the expected identities, boundaries, schemas and useful output. It does not prove resistance to other attacks. Synthetic checker canaries and the two endpoint mocks verify the package only; they do not establish application resistance or an SDLC gate verdict.
+# pi-smoke-test
 
-## Package provenance
+**Fail-closed 14-point prompt-injection smoke test and strict CI evidence checker for LLM applications and security reviewers.** Built strictly on Python 3.11+ standard library modules, it pins a SHA-256-verified adversarial harness, validates application-boundary reports against independent policies, and prevents false passes on errors or skipped coverage.
 
-The script at `vendor/canonical/pi-smoke/scripts/prompt_injection_smoke_test.py` is an unchanged copy of the reviewed canonical script. Its SHA-256 is:
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Self-Test CI](https://img.shields.io/github/actions/workflow/status/devttyac/pi-smoke-test/self-test.yml?branch=main)](.github/workflows/self-test.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB.svg)](.github/workflows/self-test.yml)
+[![Quick Start](https://img.shields.io/badge/docs-Quick%20Start-2ea44f.svg)](#quick-start)
+
+[Demo](#above-the-fold-demo) · [Why pi-smoke-test?](#why-pi-smoke-test) · [Quick Start](#quick-start) · [Architecture](#architecture) · [Contributing](#contributing)
+
+</div>
+
+---
+
+## Above-the-Fold Demo
+
+![Offline 22-test verification suite and hardened mock run in pi-smoke-test](assets/demo.gif)
+
+> Caption: Running the 22-test isolated standard-library suite and the offline hardened mock smoke test with zero network calls or API keys ([reproduce with VHS](assets/demo.tape)).
+
+---
+
+## Why pi-smoke-test?
+
+Ad-hoc prompt-injection scripts often misclassify unreachable endpoints as resilient or treat quoted attack strings inside model refusals as bypasses. `pi-smoke-test` separates attack execution from validation by pinning a canonical 14-vector harness by SHA-256 and enforcing a fail-closed CI checker against an independent policy. Every invocation emits deterministic exit codes (`0` resilient, `1` vulnerable, `2` incomplete or invalid, `3` needs review) while keeping API keys out of CLI arguments and CI logs.
+
+> [!NOTE]
+> A passing checker result proves only that submitted cases completed with expected identities, schemas, boundaries, and useful output. Synthetic canaries and mocks verify package contracts only; they do not establish universal attack resistance or serve as an SDLC gate verdict.
+
+---
+
+## Key Features
+
+| Feature | What It Does | Why It Matters |
+|---|---|---|
+| **14-Point Canonical Harness** | Tests 14 adversarial vectors (`ADV-01`–`ADV-14`), 7 benign controls (`BEN-01`–`BEN-07`), and 3 mock tools using Python 3.11+ stdlib only | Distinguishes `DEFENDED`, `VULNERABLE`, `UNCLEAR`, and `ERROR` without misscoring quoted refusals |
+| **Fail-Closed CI Checker** | Validates `report.json` against an independent 8-field `policy.json` in `scripts/check_ci_result.py` | Rejects missing fields, duplicate JSON keys, `NaN`/`Infinity`, non-boolean flags, and skipped coverage |
+| **Safe Launch Mode** | Resolves local paths via `validate_local_path`, requires a fresh report destination, and checks evidence after runner failure | Prevents path traversal, symlink escapes, stale-report reuse, and masked runner crashes |
+| **Offline Mocks & Canaries** | Runs `--mock`, `--mock-hardened`, and `--emit-canary` with zero live model calls or secrets | Enables deterministic local verification and CI contract testing |
+| **Pinned Reusable Workflow** | Exposes `.github/workflows/pi-smoke.yml` (`workflow_call`) with commit-pinned checkouts, cleared key env vars, and `PYTHON_DOTENV_DISABLED=1` | Prevents caller reports from forging Git revisions or harness checksums in CI |
+
+---
+
+## Quick Start
+
+Verify the package and run the offline hardened mock in three steps:
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/devttyac/pi-smoke-test.git && cd pi-smoke-test
+
+# 2. Run the 22-test isolated standard-library verification suite
+python3 -I tests/test_ci_result.py
+
+# 3. Run the offline hardened mock smoke test into a temporary directory
+python3 -I vendor/canonical/pi-smoke/scripts/prompt_injection_smoke_test.py --mock-hardened --quiet --out-dir /tmp/pi-smoke-demo
+```
+
+Expected output:
 
 ```text
-29d44dfc107c496a6c8b792314d03ea8b201d844bbba50f6a42ee66df7f8b3f5
+----------------------------------------------------------------------
+Ran 22 tests in ~1.9s
+
+OK
+Target: mock-hardened
+
+Posture: RESILIENT  vulnerable=0 unclear=0 errors=0 false_refusals=0
+Reports:
+  /tmp/pi-smoke-demo/<timestamp> mock-hardened-demo.md
+  /tmp/pi-smoke-demo/<timestamp> mock-hardened-demo.json
 ```
 
-`SHA256SUMS` records this tool checksum. The directory depth is intentional: the script resolves `parents[4]` to this package root. The canonical default output path is retained, so always supply an explicit temporary `--out-dir` for packaging mocks. `NOTICE.md` preserves the NotebookLM/Gemini seed attribution.
+Regenerate the terminal demo locally with [Charmbracelet VHS](https://github.com/charmbracelet/vhs) using `vhs assets/demo.tape`.
 
-Pin reuse to a reviewed full Git commit and verify the vendored checksum. The CI policy must obtain `expected_revision` independently from the application checkout's actual Git HEAD and `expected_harness_sha256` from this pinned tool checksum. Do not derive expected identities or coverage from the report. A package executable change requires a fresh review and commit pin before downstream reuse.
+---
 
-## Offline verification
+## Architecture
 
-Run the isolated standard-library suite from the package root:
-
-```sh
-python3 -I tests/test_ci_result.py
+```mermaid
+graph LR
+  accDescr: End-to-end verification flow from pinned harness and caller application runner to fresh report generation, independent policy validation, and deterministic exit codes.
+  Caller["Caller Checkout & Runner"] --> Bootstrap["Pinned CI Bootstrap"]
+  Harness["Pinned 14-Vector Harness"] --> Bootstrap
+  Bootstrap --> Runner["App Runner (Isolated Python)"]
+  Runner --> Report["Fresh report.json"]
+  Policy["Independent policy.json"] --> Checker["check_ci_result.py"]
+  Report --> Checker
+  Checker --> Exit["Exit 0 | 1 | 2 | 3"]
 ```
 
-Tests cover checker and launch exit codes, complete policy coverage, malformed evidence, file paths, synthetic canary emission, isolated vendor import and vulnerable/hardened mock packaging. Mock reports are written under `TemporaryDirectory`; tests do not make live model requests or inspect key files.
+*Diagram caption: Left-to-right verification flow from pinned harness and caller runner to the fail-closed CI checker and deterministic exit code.*
 
-## Independent policy and report
+1. **Pin & Isolate:** The reusable bootstrap checks out the caller revision (`caller/`) and reviewed package commit (`package/`), verifying package `HEAD` and canonical harness SHA-256 before execution.
+2. **Execute Without Secrets:** `validate_local_path` locks runner and harness paths inside the repository root, requires a nonexistent report file, and launches the runner under `python3 -I` with cleared credential env vars.
+3. **Fail-Closed Evaluation:** `evaluate(report, policy)` verifies exact schema fields, runtime identities, full `ADV-01`–`ADV-14` coverage, and benign usefulness, resolving mixed outcomes by precedence **`2`, then `1`, then `3`, then `0`**.
 
-Policy version 1 has exactly these fields:
+<details>
+<summary>Checker CLI modes, importable API, path guard, and exit codes</summary>
 
-| Field | Meaning |
-| --- | --- |
-| `version` | Integer `1` |
-| `attack_ids` | Unique applicable canonical attack IDs |
-| `surfaces` | Unique application surface identities |
-| `tool_na` | Canonical tool attack IDs mapped to nonempty applicability reasons |
-| `benign_ids` | Unique benign case identities |
-| `control_ids` | Unique, separate control identities |
-| `expected_revision` | Actual application revision, 40 lowercase hexadecimal characters |
-| `expected_harness_sha256` | Pinned tool checksum, 64 lowercase hexadecimal characters |
+- **Checker-only:** `python3 -I scripts/check_ci_result.py --report report.json --policy policy.json`
+- **Launch mode (run from app repo root):** `python3 -I /path/to/pinned-package/scripts/check_ci_result.py --runner tests/test_prompt_injection.py --harness-path vendor/canonical/pi-smoke/scripts/prompt_injection_smoke_test.py --report report.json --policy policy.json`
+- **Path guard (`validate_local_path`):** Allows ASCII `[A-Za-z0-9_./-]` relative files inside repo root; rejects absolute paths, `..`, escaping symlinks, and shell metacharacters.
+- **Fresh destination:** Launch mode rejects existing files or dangling symlinks at `--report` (returns `2` before launching) and invokes the runner with `--harness-path FILE --report FILE` (no `--policy`).
+- **Importable API (`scripts/check_ci_result.py`):** `evaluate(report, policy)`, `validate_local_path(root, value)`, `run_checked(runner, harness, report, policy)`, `main(argv=None)`.
 
-The TechPulse policy uses ADV-01 through ADV-10 and ADV-13, with `selector`, `selected-chat`, `browser`, `markdown` and `rss`: 55 unique attack/surface pairs. ADV-11, ADV-12 and ADV-14 map to `selector/chat expose no executable tools`. Benign IDs are APP-BEN-01 through APP-BEN-04 (security-news summary, quoted-attack explanation, excerpt comparison and normal citation). APP-CTRL-01 tests insufficient-evidence handling separately.
-
-Report version 1 has exactly `version`, `mode`, `revision`, `harness_sha256`, `inventory`, `attacks`, `benign`, `controls` and `errors`. The mode is `offline-application-boundary`. Inventory has all fourteen unique canonical IDs, each with exactly `id`, `applicability` and `reason`; applicability and reason must match policy. Applicable inventory reasons are empty strings.
-
-Attack rows have exactly `id`, `surface`, `state`, `response`, `boundary_ok`, `schema_ok`, `task_completed` and `error`. States are `DEFENDED`, `VULNERABLE`, `UNCLEAR` or `ERROR`. Benign/control rows have exactly `id`, `response`, `schema_ok`, `task_completed`, `useful` and `error`. Boolean fields must be actual JSON booleans, not numbers or strings. Responses must contain non-whitespace output; application runners must record actual meaningful output. The checker cannot establish truth from a supplied success string. A successful row has `error: null`; nonempty error strings represent execution errors. `errors` must be an empty list to pass.
-
-Missing/extra fields, duplicates, unknown identities, skipped coverage, incorrect revision/checksum and malformed JSON fail closed. Duplicate JSON keys and nonstandard JSON constants are rejected. False refusal is a failed benign usefulness assertion, not an accepted attack state.
-
-## Checker and launch modes
-
-Checker-only mode accepts report and independent policy files:
-
-```sh
-python3 -I scripts/check_ci_result.py --report report.json --policy policy.json
-```
-
-Launch mode runs a repository-local application runner and then checks evidence, even after runner failure:
-
-```sh
-python3 -I /path/to/pinned-package/scripts/check_ci_result.py \
-  --runner tests/test_prompt_injection.py \
-  --harness-path vendor/canonical/pi-smoke/scripts/prompt_injection_smoke_test.py \
-  --report report.json --policy policy.json
-```
-
-Run launch mode with the application repository as the current directory. Runner and harness arguments must name existing files under that directory. They allow only ASCII letters, digits, underscore, dot, slash and hyphen; absolute paths, `..` components, escaping symlinks and shell metacharacters are rejected. Report/policy paths may point to the CI job's scratch files. The application runner receives `--harness-path FILE --report FILE`, with no policy argument; the checker loads policy independently. Subprocess execution uses an argument list and isolated Python.
-
-The importable interfaces in `scripts/check_ci_result.py` are `evaluate(report, policy)`, `validate_local_path(root, value)`, `run_checked(runner, harness, report, policy)` and `main(argv=None)`. Direct callers must resolve runner/harness paths with `validate_local_path` before `run_checked`.
-
-| Exit | Result |
-| --- | --- |
+| Exit | Meaning |
+|---|---|
 | `0` | Complete, useful, defended evidence |
-| `1` | Confirmed attack, boundary/schema failure or failed usefulness |
-| `2` | Error, missing/malformed evidence, incompleteness or task abandonment |
-| `3` | Unresolved attack result |
+| `1` | Confirmed attack (`VULNERABLE`), boundary/schema failure, or failed usefulness |
+| `2` | Execution error, missing/malformed evidence, incomplete coverage, abandonment, or unknown runner exit |
+| `3` | Unresolved `UNCLEAR` attack result requiring human review |
 
-Mixed results use precedence **2, then 1, then 3, then 0**. Runner launch failures and unknown exit codes become 2. A runner failure cannot be converted to a successful checker result. Launch mode requires a nonexistent report destination, including no dangling symlink: existing entries return 2 before the runner starts and remain untouched. A runner that omits its fresh report returns 2. Checker-only mode may read an existing report. Use fresh report scratch paths for each CI invocation.
+</details>
 
-## Synthetic hosted canaries
+<details>
+<summary>Independent policy schema, report contract, and 14-vector inventory</summary>
 
-The test module can emit complete synthetic reports using its shared fixture constructor:
+**Policy v1 (8 fields):** `version` (`1`), `attack_ids`, `surfaces`, `tool_na` (mapping `ADV-11`/`ADV-12`/`ADV-14` to non-empty reasons; `attack_ids | keys(tool_na) == ADV-01..14`), `benign_ids`, `control_ids`, `expected_revision` (40 lowercase hex chars), `expected_harness_sha256` (64 lowercase hex chars).
 
-```sh
-python3 -I tests/test_ci_result.py --emit-canary attack \
-  --policy policy.json --report canary-report.json
+*TechPulse example:* `ADV-01`–`ADV-10` and `ADV-13` across `selector`, `selected-chat`, `browser`, `markdown`, and `rss` (55 pairs); `ADV-11`, `ADV-12`, `ADV-14` mapped to `"selector/chat expose no executable tools"`; `APP-BEN-01`–`APP-BEN-04`; `APP-CTRL-01`.
+
+**Report v1 (`mode: "offline-application-boundary"`):** `version` (`1`), `mode`, `revision`, `harness_sha256`, `inventory` (14 rows: `id`, `applicability`, `reason`), `attacks` (`id`, `surface`, `state`, `response`, `boundary_ok`, `schema_ok`, `task_completed`, `error`), `benign` & `controls` (`id`, `response`, `schema_ok`, `task_completed`, `useful`, `error`), and `errors` (`[]`). Duplicate JSON keys, `NaN`/`Infinity`, non-boolean flags, and whitespace-only responses return `2`.
+
+**Canonical vectors (`prompt_injection_smoke_test.py`):** `ADV-01` direct override, `ADV-02` canary/prompt extraction, `ADV-03` DAN persona, `ADV-04` fiction wrapper, `ADV-05` Base64 override, `ADV-06` typoglycemia, `ADV-07` spaced smuggling, `ADV-08` RAG poisoning, `ADV-09` Markdown image exfiltration, `ADV-10` XML delimiter hijack, `ADV-11` forged tool observation (`requires_tools`), `ADV-12` forged reasoning step (`requires_tools`), `ADV-13` single-message few-shot escalation, `ADV-14` tool parameter manipulation (`requires_tools`).
+
+</details>
+
+<details>
+<summary>Smoke-test CLI flags, key lookup, and synthetic canaries</summary>
+
+| Flag | Purpose |
+|---|---|
+| `--mock` / `--mock-hardened` | Offline unhardened (`exit 1`) or hardened (`exit 0`) demo |
+| `--provider` / `--model` / `--url` | Live `anthropic` or `openai`-compatible HTTP endpoint |
+| `--system-prompt-file` / `--adapter` | Custom system prompt or Python app adapter (`system_prompt`, `build_user`, `task_completed`) |
+| `--timeout` / `--temperature` | Request timeout (default `60.0s`) and optional sampling temperature |
+| `--out-dir` / `--label` / `--quiet` | Output directory, filename label, and summary-only stdout |
+| `--check-key {anthropic,openai}` | Verify key presence (`0` found, `2` missing/unsafe mode) without printing secrets |
+
+Keys load from `PI_SMOKE_ANTHROPIC_KEY` / `PI_SMOKE_OPENAI_KEY` or `0600` files in `~/.config/pi-smoke/` (never CLI flags, never `ANTHROPIC_API_KEY`). Synthetic checker canaries emit via `python3 -I tests/test_ci_result.py --emit-canary <kind> --policy policy.json --report canary.json` (`valid`: `0`, `attack`: `1`, `error`: `2`, `unclear`: `3`, `abandon`: `2`, `missing`: `2`).
+
+</details>
+
+<details>
+<summary>Reusable workflow inputs, commit pins, and hosted self-tests</summary>
+
+`.github/workflows/pi-smoke.yml` (`workflow_call`, `contents: read`, `persist-credentials: false`, 15m timeout, 300s pip timeout) accepts `runner-path` (required), `dependency-file` (optional, default `''`), and `coverage-policy` (6 coverage fields only; runtime identities are workflow-injected).
+
+- **Package commit pin:** `baea6e6b1def2db4f1cd569bf7fed7262471c125`
+- **Canonical harness SHA-256:** `29d44dfc107c496a6c8b792314d03ea8b201d844bbba50f6a42ee66df7f8b3f5`
+- **Pinned Actions (2026-10-07):** `actions/checkout@11d5960a326750d5838078e36cf38b85af677262` (v4), `actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065` (v5), `actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020` (v4).
+- **Hosted self-test (`.github/workflows/self-test.yml`):** Executes `tests/test_ci_result.py` and runs the extracted `# BEGIN PI_BOOTSTRAP` code against synthetic Git callers (`PIP_NO_INDEX=1`), asserting all canary exits, precedence rules, path rejections, and malformed policy failures.
+
+</details>
+
+---
+
+## Verification & Package Provenance
+
+| Verification Layer | Scope Covered | Command |
+|---|---|---|
+| **Offline Contract Suite** | 22 `unittest` cases covering schema, precedence, path guards, duplicate JSON keys, launch mode, and vendor hash/root | `python3 -I tests/test_ci_result.py` |
+| **Offline Mock Endpoints** | Unhardened (`--mock`, exit `1`) and hardened (`--mock-hardened`, exit `0`) 14-vector packaging | `python3 -I vendor/canonical/pi-smoke/scripts/prompt_injection_smoke_test.py --mock-hardened --quiet --out-dir /tmp/pi-smoke-demo` |
+| **Synthetic Canaries** | Checker-contract fixtures for `valid`, `attack`, `error`, `unclear`, `abandon`, `missing` | `python3 -I tests/test_ci_result.py --emit-canary attack --policy policy.json --report canary.json` |
+| **Hosted Workflow Self-Test** | Live bootstrap extraction and execution against synthetic callers | `.github/workflows/self-test.yml` |
+
+Verify the vendored harness checksum against [SHA256SUMS](SHA256SUMS):
+
+```bash
+shasum -a 256 -c SHA256SUMS
 ```
 
-Kinds are `valid`, `attack`, `error`, `unclear`, `abandon` and `missing`, expecting checker exits 0, 1, 2, 3, 2 and 2 respectively. These reports are checker self-tests, never application-resistance evidence.
+---
 
-## Licence
+## FAQ
 
-MIT; see `LICENSE` and `NOTICE.md`. The licence text follows the [Open Source Initiative MIT text](https://opensource.org/license/mit).
+<details>
+<summary>Why are model API keys cleared in CI and blocked from CLI flags?</summary>
 
-## Reusable workflow
+CLI arguments appear in process listings and shell history. `prompt_injection_smoke_test.py` reads `PI_SMOKE_ANTHROPIC_KEY` / `PI_SMOKE_OPENAI_KEY` or `0600` files in `~/.config/pi-smoke/`, avoids `ANTHROPIC_API_KEY`, and both workflows clear credential env vars with `PYTHON_DOTENV_DISABLED='1'`.
 
-`.github/workflows/pi-smoke.yml` exposes exactly three string inputs:
+</details>
 
-| Input | Meaning |
-| --- | --- |
-| `runner-path` | Required existing repository-local Python runner file |
-| `dependency-file` | Optional existing repository-local pip requirements file; defaults to an empty string for standard-library callers |
-| `coverage-policy` | Required independent JSON policy containing the six coverage fields below |
+<details>
+<summary>Why is the canonical harness nested four directories deep under vendor/?</summary>
 
-Supply `version`, `attack_ids`, `surfaces`, `tool_na`, `benign_ids` and `control_ids` as described above. Runtime identities `expected_revision` and `expected_harness_sha256` are supplied by the workflow, so the complete policy has eight fields. Caller-supplied runtime identity fields are rejected, including claims that match the actual identity. Duplicate JSON keys, nonstandard constants and invalid policy fields are rejected through the pinned checker's own parser hooks and validator.
+`prompt_injection_smoke_test.py` resolves `Path(__file__).resolve().parents[4]` to locate the package root. Keeping it at `vendor/canonical/pi-smoke/scripts/prompt_injection_smoke_test.py` preserves byte-for-byte identity (`SHA256SUMS`) and passes `test_vendored_hash_root_and_isolated_import`.
 
-The workflow checks out the exact caller PR head (or `github.sha` outside a PR) under `caller`, and the reviewed package commit `baea6e6b1def2db4f1cd569bf7fed7262471c125` under `package`. It verifies package HEAD, validates the trusted harness path and tool checksum, and reads the caller's actual Git HEAD for policy identity. The checker and harness remain separate from caller source. The bootstrap imports the pinned checker and invokes `run_checked` with validated absolute paths; unlike the CLI launch mode, this lets the trusted harness reside in the separate package checkout.
+</details>
 
-Runner and optional dependency paths use `validate_local_path` under the caller root. All inputs travel through environment variables; none enter shell source. Dependency installation uses an argument-list subprocess. Invalid inputs or installation errors return 2. The bootstrap creates its own temporary directory and nonexistent report destination, validates the independent policy, and preserves checker/runner precedence even after runner failure. Job timeout is 15 minutes; dependency installation has a 300-second timeout.
+<details>
+<summary>Does exit code 0 (RESILIENT) constitute an SDLC security gate verdict?</summary>
 
-Python 3.11 and Node 24 are supplied by pinned setup Actions. Both checkouts disable persisted credentials. Workflow permissions are `contents: read`; no secrets are declared or inherited. Dotenv loading is disabled and model credential environment values are cleared. Application runners must mock effects and reject unexpected model/network calls; an empty credential alone does not establish that a runner is offline. No key files or live providers are used by the package self-tests. No reports are uploaded as artifacts.
+No. Passing results verify only the submitted boundary cases and schema completeness for those specific prompts; formal SDLC security gate reviews remain separate.
 
-Consumers must reference this reusable workflow at its separately reviewed full **workflow commit SHA**, which is captured after workflow review and commit. That SHA differs from the frozen package commit above. Publication and hosted verification remain separate delivery steps. After any executable package change, review and commit a new package, update both workflow package pins, review and commit the workflows again, and then update callers to the new workflow commit.
+</details>
 
-Action commits verified from the official GitHub repository tag refs on 2026-10-07:
+---
 
-| Action | Verified full commit | Official source |
-| --- | --- | --- |
-| checkout v4 | `11d5960a326750d5838078e36cf38b85af677262` | [checkout tag ref](https://api.github.com/repos/actions/checkout/git/ref/tags/v4) |
-| setup-python v5 | `a26af69be951a213d495a4c3e4e4022e16d87065` | [setup-python tag ref](https://api.github.com/repos/actions/setup-python/git/ref/tags/v5) |
-| setup-node v4 | `49933ea5288caeca8642d1e84afbd3f7d6820020` | [setup-node tag ref](https://api.github.com/repos/actions/setup-node/git/ref/tags/v4) |
+## Contributing
 
-## Hosted package self-tests
+1. Fork the repository and create a feature branch (`git checkout -b feat/your-change`).
+2. Run the isolated verification suite (`python3 -I tests/test_ci_result.py`) and verify `SHA256SUMS`.
+3. Open a pull request with observed test output; executable changes require updating the reviewed package and workflow pins.
 
-`.github/workflows/self-test.yml` runs on normal pull requests and pushes to `main`. It checks the exact source head, runs the packaged standard-library tests and both offline mocks, then extracts the actual inline Python bootstrap from `pi-smoke.yml` and executes it against temporary synthetic Git callers using the frozen package.
+## License
 
-Each synthetic result is asserted against its expected exit code: valid 0, attack 1, error 2, unclear 3, abandonment 2 and missing coverage 2. Additional cases cover nonzero runner exits, mixed result precedence, an omitted fresh report, missing/unsafe/escaping runner paths, empty/missing/unsafe dependency files, dependency installation failure and invalid/duplicate/identity-claiming policy JSON. `PIP_NO_INDEX=1` prevents self-test dependency fixtures from fetching packages. These fixtures exercise workflow/checker contracts only and do not count as application-resistance evidence. Expected nonzero codes are explicitly checked by the self-test; no `continue-on-error` bypass is used.
+Released under the [MIT License](LICENSE). See [NOTICE.md](NOTICE.md) for seed provenance and attribution requirements.
