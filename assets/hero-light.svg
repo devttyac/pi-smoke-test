@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 360" width="840" height="360" role="img" aria-labelledby="hero-light-title hero-light-desc">
+  <title id="hero-light-title">pi-smoke-test: 14-Point Prompt Injection Smoke Test and Fail-Closed CI Checker</title>
+  <desc id="hero-light-desc">Light-theme banner showing the three-stage pi-smoke-test workflow: 14 adversarial vectors and 7 benign controls, the fail-closed check_ci_result.py validator, and deterministic CI exit codes 0 through 3.</desc>
+  <defs>
+    <linearGradient id="bg-light" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFC" />
+      <stop offset="100%" stop-color="#EFF6FF" />
+    </linearGradient>
+    <pattern id="grid-light" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#0F172A" fill-opacity="0.06" />
+    </pattern>
+    <linearGradient id="accent-light" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+  </defs>
+
+  <rect width="840" height="360" rx="16" fill="url(#bg-light)" />
+  <rect width="840" height="360" rx="16" fill="url(#grid-light)" />
+  <rect x="0.5" y="0.5" width="839" height="359" rx="15.5" fill="none" stroke="#CBD5E1" />
+
+  <!-- Top bar accent -->
+  <rect x="36" y="28" width="64" height="4" rx="2" fill="url(#accent-light)" />
+
+  <!-- Shield icon (Heroicons 24x24 outline geometry) -->
+  <g transform="translate(36, 48)">
+    <rect x="0" y="0" width="48" height="48" rx="12" fill="#FFFFFF" stroke="#0284C7" stroke-opacity="0.35" />
+    <g transform="translate(12, 12)" fill="none" stroke="#0284C7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2.25c-2.66 1.85-5.66 2.91-8.8 3.1a.75.75 0 0 0-.7.74c-.1 5.45 2.38 10.77 7.12 14.07a4.2 4.2 0 0 0 4.76 0c4.74-3.3 7.22-8.62 7.12-14.07a.75.75 0 0 0-.7-.74c-3.14-.19-6.14-1.25-8.8-3.1Z" />
+      <path d="m9.25 12 1.75 1.75 3.75-3.75" stroke="#059669" />
+    </g>
+  </g>
+
+  <!-- Title & Subtitle -->
+  <text x="100" y="69" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="26" font-weight="700" fill="#0F172A">pi-smoke-test</text>
+  <text x="100" y="94" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="500" fill="#475569">14-Point Prompt Injection Smoke Test &amp; Fail-Closed CI Checker</text>
+
+  <!-- Top-right chips -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">
+    <rect x="546" y="48" width="128" height="26" rx="13" fill="#FFFFFF" stroke="#CBD5E1" />
+    <text x="610" y="65" text-anchor="middle" fill="#0369A1">Python 3.11+ Stdlib</text>
+    <rect x="684" y="48" width="120" height="26" rx="13" fill="#FFFFFF" stroke="#CBD5E1" />
+    <text x="744" y="65" text-anchor="middle" fill="#047857">SHA-256 Pinned</text>
+  </g>
+
+  <!-- Stage 1 Card -->
+  <g transform="translate(36, 134)">
+    <rect width="232" height="148" rx="12" fill="#FFFFFF" stroke="#CBD5E1" />
+    <g transform="translate(18, 18)" fill="none" stroke="#0284C7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="m8 10 3 2.5L8 15" />
+      <path d="M13 15h3" />
+    </g>
+    <text x="52" y="34" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="700" fill="#0F172A">1. Canonical Harness</text>
+    <text x="18" y="64" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#334155">14 adversarial vectors (ADV-01..14)</text>
+    <text x="18" y="84" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#334155">7 benign controls &amp; 3 mock tools</text>
+    <rect x="18" y="106" width="196" height="24" rx="6" fill="#F1F5F9" />
+    <text x="28" y="122" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#0369A1">prompt_injection_smoke_test.py</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <g stroke="#94A3B8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M276 208h20" />
+    <path d="m291 203 5 5-5 5" />
+  </g>
+
+  <!-- Stage 2 Card -->
+  <g transform="translate(304, 134)">
+    <rect width="232" height="148" rx="12" fill="#FFFFFF" stroke="#CBD5E1" />
+    <g transform="translate(18, 18)" fill="none" stroke="#6D28D9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </g>
+    <text x="52" y="34" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="700" fill="#0F172A">2. Fail-Closed Checker</text>
+    <text x="18" y="64" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#334155">Independent 8-field JSON policy</text>
+    <text x="18" y="84" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#334155">Strict types, SHA-256 &amp; path guard</text>
+    <rect x="18" y="106" width="196" height="24" rx="6" fill="#F1F5F9" />
+    <text x="28" y="122" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#5B21B6">scripts/check_ci_result.py</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <g stroke="#94A3B8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M544 208h20" />
+    <path d="m559 203 5 5-5 5" />
+  </g>
+
+  <!-- Stage 3 Card -->
+  <g transform="translate(572, 134)">
+    <rect width="232" height="148" rx="12" fill="#FFFFFF" stroke="#CBD5E1" />
+    <g transform="translate(18, 18)" fill="none" stroke="#059669" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9" />
+      <path d="m9 12 2 2 4-4" />
+    </g>
+    <text x="52" y="34" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="700" fill="#0F172A">3. Pinned CI Verdict</text>
+    <text x="18" y="64" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#334155">Reusable GitHub Actions workflow</text>
+    <text x="18" y="84" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#334155">Precedence: 2 -&gt; 1 -&gt; 3 -&gt; 0</text>
+    <rect x="18" y="106" width="196" height="24" rx="6" fill="#F1F5F9" />
+    <text x="28" y="122" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#047857">.github/workflows/pi-smoke.yml</text>
+  </g>
+
+  <!-- Footer exit-code legend -->
+  <g transform="translate(36, 304)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">
+    <rect x="0" y="0" width="175" height="28" rx="6" fill="#ECFDF5" stroke="#10B981" stroke-opacity="0.5" />
+    <text x="87.5" y="18" text-anchor="middle" fill="#047857">EXIT 0: RESILIENT</text>
+
+    <rect x="197" y="0" width="175" height="28" rx="6" fill="#FEF2F2" stroke="#EF4444" stroke-opacity="0.5" />
+    <text x="284.5" y="18" text-anchor="middle" fill="#B91C1C">EXIT 1: VULNERABLE</text>
+
+    <rect x="394" y="0" width="175" height="28" rx="6" fill="#FFFBEB" stroke="#F59E0B" stroke-opacity="0.5" />
+    <text x="481.5" y="18" text-anchor="middle" fill="#B45309">EXIT 2: INCOMPLETE</text>
+
+    <rect x="591" y="0" width="177" height="28" rx="6" fill="#EFF6FF" stroke="#3B82F6" stroke-opacity="0.5" />
+    <text x="679.5" y="18" text-anchor="middle" fill="#1D4ED8">EXIT 3: NEEDS_REVIEW</text>
+  </g>
+</svg>
