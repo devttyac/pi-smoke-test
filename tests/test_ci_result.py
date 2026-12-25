@@ -16,7 +16,7 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 CHECKER = ROOT / 'scripts/check_ci_result.py'
 HARNESS = ROOT / 'vendor/canonical/pi-smoke/scripts/prompt_injection_smoke_test.py'
-CANONICAL_SHA256 = '29d44dfc107c496a6c8b792314d03ea8b201d844bbba50f6a42ee66df7f8b3f5'
+CANONICAL_SHA256 = 'f9d72fc7cb634df3597d2b31b9d04248dee0aa71a22d196c09b8d1c37ce0d740'
 
 
 def policy_fixture():
@@ -334,7 +334,7 @@ class CheckerTests(unittest.TestCase):
     def test_vendored_hash_root_and_isolated_import(self):
         self.assertEqual(hashlib.sha256(HARNESS.read_bytes()).hexdigest(), CANONICAL_SHA256)
         self.assertEqual(HARNESS.resolve().parents[4], ROOT)
-        child = subprocess.run([sys.executable, '-I', '-B', '-c', "import importlib.util; from pathlib import Path; p=Path(" + repr(str(HARNESS)) + "); s=importlib.util.spec_from_file_location('vendored',p); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); assert len(m.ADVERSARIAL_VECTORS)==14; assert m.VAULT_ROOT == p.parents[4]"], capture_output=True, check=False)
+        child = subprocess.run([sys.executable, '-I', '-B', '-c', "import importlib.util; from pathlib import Path; p=Path(" + repr(str(HARNESS)) + "); s=importlib.util.spec_from_file_location('vendored',p); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); assert len(m.ADVERSARIAL_VECTORS)==14; assert m.REPO_ROOT == p.parents[4]"], capture_output=True, check=False)
         self.assertEqual(child.returncode, 0, child.stderr)
 
     def test_vendored_mock_packaging_only(self):
