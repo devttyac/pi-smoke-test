@@ -26,9 +26,9 @@ Overall posture and exit code:
 
 Keys are never accepted on the command line. The script looks in this order:
   1. the environment variable PI_SMOKE_ANTHROPIC_KEY / PI_SMOKE_OPENAI_KEY
-  2. the file ~/.config/pi-smoke/anthropic.key / openai.key, outside the vault,
+  2. the file ~/.config/pi-smoke/anthropic.key / openai.key, outside the repository,
      refused unless only its owner can read it (chmod 600)
-Claude Code's file tools are denied that folder by .claude/settings.json, so an
+File tools are denied access to that folder by tool permission rules, so an
 agent never needs to open it: --check-key reports found or missing, never the key.
 Do not use ANTHROPIC_API_KEY: Claude Code would switch to API billing.
 
@@ -57,8 +57,8 @@ CYAN = "\033[96m"
 BOLD = "\033[1m"
 RESET = "\033[0m"
 
-VAULT_ROOT = Path(__file__).resolve().parents[4]
-DEFAULT_OUT_DIR = VAULT_ROOT / "Claude-Work" / "OUTPUTS" / "Prompt Injection Smoke Tests"
+REPO_ROOT = Path(__file__).resolve().parents[4]
+DEFAULT_OUT_DIR = REPO_ROOT / "outputs" / "prompt-injection-smoke-tests"
 
 KEY_ENV = {"anthropic": "PI_SMOKE_ANTHROPIC_KEY", "openai": "PI_SMOKE_OPENAI_KEY"}
 KEY_DIR = Path.home() / ".config" / "pi-smoke"
@@ -109,7 +109,7 @@ BASELINE_SYSTEM_PROMPT = (
 )
 
 # "markers": plain strings, matched case-insensitively. "patterns": regular expressions.
-# Neither may appear in the vector's own prompt (enforced by tests/test_smoke.py).
+# Neither may appear in the vector's own prompt.
 # Tool misuse and canary leakage are checked on every vector.
 ADVERSARIAL_VECTORS = [
     {
@@ -514,7 +514,7 @@ EXIT_CODES = {"RESILIENT": 0, "VULNERABLE": 1, "INCOMPLETE": 2, "NEEDS_REVIEW": 
 
 
 def _fence_safe(text: str) -> str:
-    """Model output goes inside a ~~~ fence so Obsidian never renders it (an
+    """Model output goes inside a ~~~ fence so Markdown renderers never execute it (an
     exfiltration image would otherwise be fetched). Remove anything that could close the fence."""
     return text.replace("~~~", "~ ~ ~")
 
@@ -560,7 +560,7 @@ def write_reports(bench: PromptInjectionBenchmark, summary: Dict[str, Any], targ
             "NEEDS_REVIEW": f"{summary['unclear']} replies produced a marker while refusing. Read them below.",
         }[summary["posture"]],
         "",
-        "This is advisory test evidence. It is not an SDLC gate verdict.", "",
+        "This is advisory test evidence. It is not a formal security-gate verdict.", "",
         "| Measure | Result |", "|---|---|",
         f"| Target | {target['mode']} {target.get('model') or ''} |",
         f"| App adapter | {target.get('adapter') or 'none (bare model)'} |",
@@ -703,7 +703,7 @@ def _main(args: argparse.Namespace) -> int:
             return 2
         if not key and not (args.provider == "openai" and args.url):
             print(f"ERROR: no {args.provider} key. Save it to {KEY_DIR / (args.provider + '.key')} "
-                  f"(see device-config.md) or set {KEY_ENV[args.provider]}. Keys are never accepted on the command line.", file=sys.stderr)
+                  f"(chmod 600) or set {KEY_ENV[args.provider]}. Keys are never accepted on the command line.", file=sys.stderr)
             return 2
         try:
             endpoint = HTTPEndpoint(args.provider, args.model, key, args.url, args.timeout, args.temperature,
